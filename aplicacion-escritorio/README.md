@@ -46,6 +46,7 @@ Desde `aplicacion-escritorio`
 
 ```powershell
 npm run build
+node --test .\scripts\hls-providers.test.mjs
 cargo test --locked --manifest-path .\src-tauri\Cargo.toml
 cargo build --locked --manifest-path .\src-tauri\Cargo.toml --features custom-protocol
 node .\scripts\verify-desktop.mjs

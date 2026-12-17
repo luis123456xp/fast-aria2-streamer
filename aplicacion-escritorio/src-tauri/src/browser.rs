@@ -945,6 +945,9 @@ impl Desktop {
         let page = Url::parse(&tab.url).ok()?;
         Self::hls_provider(&page)?;
         let site = app.get_webview(&tab.id)?;
+        // Some pages keep loading long after the player starts. Configure on
+        // polling too, rather than waiting solely for NavigationCompleted.
+        self.configure_hls(&site, &page);
         let code = format!("window.__fastAriaHlsStatus?.({}) ?? null", js(&tab.url));
         serde_json::from_str(&eval(&site, code).await?).ok()
     }

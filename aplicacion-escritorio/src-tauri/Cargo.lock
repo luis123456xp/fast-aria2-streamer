@@ -848,7 +848,7 @@ dependencies = [
 
 [[package]]
 name = "fast-aria2-streamer"
-version = "0.3.4"
+version = "0.3.5"
 dependencies = [
  "anyhow",
  "axum",

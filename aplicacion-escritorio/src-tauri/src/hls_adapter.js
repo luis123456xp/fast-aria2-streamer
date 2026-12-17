@@ -7,7 +7,8 @@
   const hostOrigin = "https://tube.perverzija.com";
   const megabyte = 1024 * 1024;
   const development = /* fixture */ null;
-  const actualProvider = development?.provider ?? providerOrigin;
+  const providers = new Set(development ? [development.provider] :
+    [providerOrigin, "https://j2.xtremestream.xyz"]);
   const actualHost = development?.host ?? hostOrigin;
   const wrapperClass = Symbol();
   const linked = new Map();
@@ -32,12 +33,13 @@
       },
     });
     function sendSettings(frame) {
-      if (topSettings && URL.parse(frame.src)?.origin === topSettings.provider) {
-        frame.contentWindow?.postMessage(topSettings, topSettings.provider);
+      const origin = URL.parse(frame.src)?.origin;
+      if (topSettings && providers.has(origin)) {
+        frame.contentWindow?.postMessage(topSettings, origin);
       }
     }
     addEventListener("message", (event) => {
-      if (event.origin !== topSettings?.provider) return;
+      if (!topSettings || !providers.has(event.origin)) return;
       for (const frame of document.querySelectorAll("iframe")) {
         if (frame.contentWindow !== event.source || URL.parse(frame.src)?.origin !== event.origin) continue;
         if (event.data === readyMessage) {
@@ -68,8 +70,9 @@
         if (location.href !== page || !topSettings) return;
         if (!cancel) stream = { id, frame: null, data: null, offset: 0, end: null };
         for (const frame of document.querySelectorAll("iframe")) {
-          if (URL.parse(frame.src)?.origin === topSettings.provider) {
-            frame.contentWindow?.postMessage({ type: downloadMessage, cancel, id }, topSettings.provider);
+          const origin = URL.parse(frame.src)?.origin;
+          if (providers.has(origin)) {
+            frame.contentWindow?.postMessage({ type: downloadMessage, cancel, id }, origin);
           }
         }
       },
@@ -85,7 +88,8 @@
         stream.offset += bytes.length;
         if (stream.offset === stream.data.length) {
           stream.data = null;
-          stream.frame.contentWindow?.postMessage({ type: "fast-aria-hls-ack", id }, topSettings.provider);
+          const origin = URL.parse(stream.frame.src)?.origin;
+          if (providers.has(origin)) stream.frame.contentWindow?.postMessage({ type: "fast-aria-hls-ack", id }, origin);
           stream.frame = null;
         }
         return { data: btoa(text) };
@@ -96,7 +100,7 @@
 
   // The loopback fixture values are supplied only by the debug WebView builder.
   const parentOrigin = location.ancestorOrigins?.[0];
-  if (window.parent !== window.top || location.origin !== actualProvider || parentOrigin !== actualHost
+  if (window.parent !== window.top || !providers.has(location.origin) || parentOrigin !== actualHost
       || !/^\/player(?:\/|$)/.test(location.pathname)) return;
   const metrics = { instances: 0, eligible: 0, scheduled: 0, cached: 0, hits: 0, fallback: 0 };
   let download = null;
@@ -109,8 +113,10 @@
   function segmentUrl(value) {
     const url = URL.parse(value);
     if (!url || url.username || url.password) return false;
-    if (url.origin === actualProvider) return true;
-    return url.protocol === "https:" && !url.port && /^pervl10\.xspcdn\d{2}\.click$/.test(url.hostname);
+    if (url.origin === location.origin) return true;
+    const expectedPrefix = location.hostname === "j2.xtremestream.xyz" ? "j2" : "pervl10";
+    return url.protocol === "https:" && !url.port &&
+      new RegExp(`^${expectedPrefix}\\.xspcdn\\d{2}\\.click$`).test(url.hostname);
   }
 
   function eligible(fragment) {
@@ -139,6 +145,7 @@
     linked.set(clear, () => ({ connections: pending.size, cachedBytes: cached }));
     hls.once(window.Hls.Events.DESTROYING, () => {
       clear();
+      if (downloadSource?.hls === hls) downloadSource = null;
       linked.delete(clear);
     });
 
@@ -195,19 +202,22 @@
         const media = hls.media;
         if (level !== current?.level || details !== nextDetails) {
           clear();
+          if (downloadSource?.hls === hls) downloadSource = null;
           level = current?.level;
           details = nextDetails;
         }
-        if (!maxParallel || media?.mediaKeys || !eligible(current) || context.part ||
-            context.responseType !== "arraybuffer" || context.rangeEnd || context.rangeStart ||
-            !details || details.live !== false || details.encryptedFragments?.length ||
-            details.fragments?.[current.sn - details.startSN]?.url !== context.url) {
+        const supported = !media?.mediaKeys && eligible(current) && !context.part &&
+            context.responseType === "arraybuffer" && !context.rangeEnd && !context.rangeStart &&
+            details && details.live === false && !details.encryptedFragments?.length &&
+            details.fragments?.[current.sn - details.startSN]?.url === context.url;
+        if (supported) downloadSource = { hls, original, config, details, context, options };
+        else if (downloadSource?.hls === hls) downloadSource = null;
+        if (!maxParallel || !supported) {
           metrics.fallback++;
           clear();
           return super.load(context, options, callbacks);
         }
         metrics.eligible++;
-        downloadSource = { hls, original, config, details, context, options };
 
         const index = current.sn - details.startSN;
         const ahead = details.fragments.slice(index + 1, index + 1 + maxParallel * 2).filter(eligible);
@@ -376,7 +386,7 @@
     });
   }
   function report() {
-    const stats = { enabled: maxParallel > 0, compatible: metrics.eligible > 0,
+    const stats = { enabled: maxParallel > 0, compatible: Boolean(downloadSource),
       attempted: metrics.eligible + metrics.fallback > 0, hits: metrics.hits,
       cachedBytes: 0, connections: 0, bufferSeconds: 0, download };
     for (const read of linked.values()) {

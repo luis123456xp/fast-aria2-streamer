@@ -257,6 +257,8 @@ const provider = createServer(async (req, res) => {
           // the unmodified loader produces the requested segment.
           await load(1, 1);
           await load(2, 0);
+          // Return to an eligible rendition before checking its current status.
+          await load(1, 0);
           await delay(200);
           return { results, started, metrics:window.__fastAriaHlsMetrics };
         } catch (error) { return { error:String(error?.code ?? error), results, started }; }
@@ -506,9 +508,9 @@ try {
   await browse({kind:'navigate', url:base + '/hls-test'})
   const hls = await waitFor(() => events.find((event) => event.kind === 'hls-fixture'), 'precarga HLS en iframe')
   assert.equal(hls.error, undefined)
-  assert.deepEqual(hls.results, [[0, 0, 0], [0, 1, 1], [1, 0, 10], [1, 1, 11], [2, 0, 20]])
+  assert.deepEqual(hls.results, [[0, 0, 0], [0, 1, 1], [1, 0, 10], [1, 1, 11], [2, 0, 20], [1, 0, 10]])
   assert.equal(hls.started.filter((item) => item === '0:1').length, 1)
-  assert.equal(hls.started.filter((item) => item === '1:1').length, 2)
+  assert.equal(hls.started.slice(0, hls.started.indexOf('2:0')).filter((item) => item === '1:1').length, 2)
   assert.deepEqual(hls.started.filter((item) => item.startsWith('2:')), ['2:0'])
   assert.ok(hls.metrics.cached > 0 && hls.metrics.hits > 0)
   const observedHls = await waitFor(async () => {
