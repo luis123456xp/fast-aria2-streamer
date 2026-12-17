@@ -1,0 +1,9 @@
+The installed aria2c.exe is the upstream aria2 1.37.0 x64 Windows binary,
+Copyright (C) 2006, 2019 Tatsuhiro Tsujikawa and the aria2 contributors.
+It is distributed under GPL version 2 or later with the upstream
+OpenSSL exception. See aria2-COPYING.txt, aria2-OpenSSL.txt and
+aria2-README.mingw.txt. The corresponding upstream source is included
+as aria2-1.37.0.tar.xz.
+
+Release: https://github.com/aria2/aria2/releases/tag/release-1.37.0
+

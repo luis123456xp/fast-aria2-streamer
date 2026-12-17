@@ -1,0 +1,9 @@
+/node_modules/
+/dist/
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/bin/*.exe
+!/package-lock.json
+!/.gitignore
+/src-tauri/extensions/adguard/
+/src-tauri/licenses/adguard-browser-extension-*.tar.gz

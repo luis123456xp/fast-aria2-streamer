@@ -1,0 +1,9 @@
+AdGuard Browser Extension 5.6.2, official Microsoft Edge Manifest V3 release,
+is distributed as a separate, unmodified WebView2 extension under GPL-3.0.
+The upstream source archive adguard-browser-extension-5.6.2.tar.gz is distributed beside the installer.
+See adguard-LICENSE.txt and the upstream source and third-party notices.
+
+Release: https://github.com/AdguardTeam/AdguardBrowserExtension/releases/tag/v5.6.2
+Asset: edge-mv3.zip
+SHA-256: 3117e310b7f50f880648b8dae05d816bf7d4554644f88894f38e55bc1d2e1ef6
+

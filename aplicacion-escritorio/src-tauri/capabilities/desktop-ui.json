@@ -1,0 +1,7 @@
+{
+  "identifier": "desktop-ui",
+  "description": "Controles únicamente para la interfaz local",
+  "local": true,
+  "webviews": ["chrome"],
+  "permissions": ["allow-snapshot", "allow-browse", "allow-layout", "allow-save-settings", "allow-select-directory"]
+}
