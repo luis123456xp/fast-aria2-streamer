@@ -854,13 +854,17 @@ impl Desktop {
                 js(&origin)
             );
             if eval(view, call).await.as_deref() == Some("true") {
-                let wanted = format!("window.__fastAriaVideo?.status({})", js(&playback));
                 loop {
                     tokio::select! {
                         _ = session.cancel.cancelled() => return true,
                         _ = tokio::time::sleep(Duration::from_millis(750)) => (),
                     }
-                    match eval(view, wanted.clone()).await.as_deref() {
+                    let progress = self.engine.cache_progress(&session).await;
+                    let wanted = format!(
+                        "window.__fastAriaVideo?.status({},{progress})",
+                        js(&playback)
+                    );
+                    match eval(view, wanted).await.as_deref() {
                         Some("\"active\"") => {
                             self.update_media(owner, activation, "active");
                         }

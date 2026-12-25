@@ -100,6 +100,11 @@
     for (const [url, entry] of managed) {
       if (local && local !== url) continue;
       managed.delete(url);
+      entry.cacheBar?.remove();
+      if (entry.cacheContainer && entry.cachePosition !== undefined &&
+          entry.cacheContainer.style.position === 'relative') {
+        entry.cacheContainer.style.position = entry.cachePosition;
+      }
       clearTimeout(entry.timer);
       const { video, src, failed, loaded } = entry;
       video.removeEventListener("error", failed);
@@ -173,11 +178,36 @@
     return true;
   }
 
-  function status(local) {
+  function status(local, progress) {
     const entry = managed.get(local);
     if (!entry || !entry.video.isConnected || entry.video.src !== local) {
       restore(local);
       return "gone";
+    }
+    if (entry.ready && Number.isFinite(progress)) {
+      if (!entry.cacheBar) {
+        const container = entry.video.closest('.kt-player, .video-js, .jwplayer') || entry.video.parentElement;
+        if (container) {
+          entry.cacheContainer = container;
+          if (getComputedStyle(container).position === 'static') {
+            entry.cachePosition = container.style.position;
+            container.style.position = 'relative';
+          }
+          entry.cacheBar = document.createElement('div');
+          entry.cacheBar.setAttribute('role', 'progressbar');
+          entry.cacheBar.setAttribute('aria-label', 'Video guardado en caché');
+          entry.cacheBar.setAttribute('aria-valuemin', '0');
+          entry.cacheBar.setAttribute('aria-valuemax', '100');
+          entry.cacheBar.title = 'Porcentaje del archivo en caché; no indica posiciones exactas del video';
+          entry.cacheBar.style.cssText = 'position:absolute;top:0;left:0;height:3px;background:#38d77a;z-index:2147483646;pointer-events:none';
+          container.append(entry.cacheBar);
+        }
+      }
+      if (entry.cacheBar) {
+        const percent = Math.min(100, Math.max(0, progress * 100));
+        entry.cacheBar.style.width = `${percent}%`;
+        entry.cacheBar.setAttribute('aria-valuenow', String(Math.floor(percent)));
+      }
     }
     return entry.ready ? "active" : "pending";
   }

@@ -1,6 +1,6 @@
 [package]
 name = "fast-aria2-streamer"
-version = "0.3.5"
+version = "0.3.6"
 description = "Navegador multimedia para Windows"
 authors = ["Fast Aria2 Streamer contributors"]
 license = "MIT"

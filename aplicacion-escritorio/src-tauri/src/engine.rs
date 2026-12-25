@@ -104,6 +104,11 @@ pub struct Transfer {
 }
 
 impl Engine {
+    pub async fn cache_progress(&self, session: &Session) -> f64 {
+        let resource = &session.resource;
+        resource.cache.resident(&resource.key).await as f64 / resource.representation.size as f64
+    }
+
     pub async fn start(
         aria: PathBuf,
         default_cache: PathBuf,
